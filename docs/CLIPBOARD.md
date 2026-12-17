@@ -29,3 +29,17 @@ node -e "const c=require('node:crypto'); for(const k of ['CLIPBOARD_READ_TOKEN',
 ## 验收
 
 `npm run typecheck`。在**可丢弃的本地实例**中，用导出的三枚本地令牌运行 `node scripts/smoke-clipboard.mjs`，会验证文件与剪贴板两条链路。脚本会创建并撤销一条测试分享、上传并删除一条测试剪贴板记录；不要对生产执行。
+
+## Windows 全局快捷键
+
+使用 Windows PowerShell（5.1）在仓库根目录运行：
+
+```powershell
+powershell.exe -NoProfile -STA -File .\scripts\Start-ClipboardHotkey.ps1 -Server https://你的文件分享域名
+```
+
+启动时输入一次上传令牌，令牌仅在本次进程内保留；不写入配置、不设开机启动。窗口可最小化，在其他应用里按 **Ctrl+Shift+F9** 即上传当前纯文本，关闭窗口即停止。状态只显示结果，不显示正文。若快捷键被占用，程序会报错而不是静默失败。短数字验证码、64 位十六进制字符串和部分应用明确标记为私密的内容会被跳过；**这不能识别所有密码或密钥**。先用无敏感信息的测试文字试传，并在 `/clipboard` 验证。原来的单次确认脚本仍可用。
+
+### 远端确认清单
+
+从当前生产 Worker 确认账号、Worker 名、原 R2/D1 绑定与域名；检查现有版本，留存回滚点。先运行迁移和部署 dry-run，再运行远端迁移、设置两枚独立的 Worker secrets 并部署新代码。验证 `/healthz`、首页与 `/clipboard`，并用不含敏感信息的测试记录验证上传、查找和删除。不要把令牌贴到聊天、提交或命令行参数里。
