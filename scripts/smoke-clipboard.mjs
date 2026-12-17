@@ -11,9 +11,11 @@ async function call(path, status, { method='GET', token, body, headers={} }={}) 
   return res;
 }
 const home=await (await call('/',200)).text();
-assert.match(home,/href="\/clipboard"/);
+assert.match(home,/id="uploadForm"/);
+assert.match(home,/id="compose"/);
 const page=await call('/clipboard',200);
-assert.match(await page.text(),/href="\/">文件分享/);
+assert.equal(await page.text(),home);
+assert.match((await call('/',200)).headers.get('content-security-policy'),/script-src 'self'/);
 assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 await call('/clipboard/app.js',200);
 await call('/clipboard/style.css',200);

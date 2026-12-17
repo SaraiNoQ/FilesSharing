@@ -1,5 +1,5 @@
 import { cleanupClipboard, handleClipboard } from './clipboard';
-import { htmlResponse, renderAdminPage, renderMessagePage, renderPasswordPage } from './html';
+import { htmlResponse, renderMessagePage, renderPasswordPage } from './html';
 import type { Env, ErrorResponse, ShareRecord, UploadResponse } from './types';
 
 const DEFAULT_TTL_SECONDS = 86_400;
@@ -35,8 +35,8 @@ async function handleRequest(request: Request, env: Env, _ctx: ExecutionContext)
     return new Response(null, { headers: corsHeaders() });
   }
 
-  if (request.method === 'GET' && url.pathname === '/') {
-    return htmlResponse(renderAdminPage());
+  if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/') {
+    return handleClipboard(new Request(new URL('/clipboard', url), { method: request.method }), env);
   }
 
   if (request.method === 'GET' && url.pathname === '/healthz') {
