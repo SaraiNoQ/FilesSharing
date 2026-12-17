@@ -3,7 +3,30 @@ const endpoint = '/api/clipboard/clips';
 const encoder = new TextEncoder();
 let motion = {};
 import('./motion.js').then(mod => { motion = mod.motion; motion.init(); }).catch(() => {});
-let keys = { admin: '', read: '', write: '' };
+const tokenStorage = 'files-sharing:tokens:v1';
+const emptyKeys = () => ({admin:'',read:'',write:''});
+function readStoredKeys(raw) {
+  try {
+    const saved=JSON.parse(raw), result=emptyKeys();
+    for (const role of Object.keys(result)) {
+      if (typeof saved?.[role]==='string' &&
+          (role==='admin' || /^[0-9a-f]{64}$/.test(saved[role]))) result[role]=saved[role];
+    }
+    return result;
+  } catch { return emptyKeys(); }
+}
+function loadStoredKeys() {
+  try { return readStoredKeys(localStorage.getItem(tokenStorage)); }
+  catch { return emptyKeys(); }
+}
+function persistKeys() {
+  try {
+    if (Object.values(keys).some(Boolean)) localStorage.setItem(tokenStorage,JSON.stringify(keys));
+    else localStorage.removeItem(tokenStorage);
+    return true;
+  } catch { return false; }
+}
+let keys = loadStoredKeys();
 let historyReady = false, file = null, next = null, query = '', readEpoch = 0, session = 0, pendingRole = '';
 const say = (id, value) => { $(id).textContent = value; };
 const message = e => e instanceof Error ? e.message : '请求失败，请重试。';
@@ -64,13 +87,18 @@ $('token-form').onsubmit = e => {
   const role = pendingRole;
   if (candidate.read !== keys.read) clearHistory();
   keys = candidate;
+  const saved=persistKeys();
   dialog.close();
+  if (!saved) {
+    const notices = {admin:'file-status',write:'send-status',read:'history-status'};
+    say(notices[role] || 'send-status','浏览器阻止了本地保存，刷新后需重新填写。');
+  }
   if (reload) {
     $('q').value = ''; query = '';
     void loadHistory();
   }
-  if (role === 'write') say('send-status','');
-  if (role === 'admin') say('file-status','');
+  if (saved && role === 'write') say('send-status','');
+  if (saved && role === 'admin') say('file-status','');
 };
 
 function clearHistory() {
@@ -83,20 +111,53 @@ function clearHistory() {
   historyReady = false; $('search').hidden = true; $('history-title').hidden = false; $('unlock').hidden = false;
 }
 function clearSession() {
-  session++; keys = { admin:'', read:'', write:'' };
+  session++; keys = emptyKeys();
   clearHistory();
-  $('draft').value = ''; updateBytes();
-  $('file-result').hidden = true; $('uploadForm').hidden = false; $('share-url').value = '';
-  $('password').value = '';
   $('token-form').reset();
   say('history-status','');
-  say('file-status',''); say('send-status','');
 }
-$('forget').onclick = () => { clearSession(); dialog.close(); };
+$('forget').onclick = () => {
+  clearSession();
+  if (!persistKeys()) {
+    for (const role of Object.keys(keys)) $(role + '-token').placeholder = '未填写';
+    say('token-status','浏览器未允许清除本地存储。请在浏览器中清除本站数据。');
+    return;
+  }
+  dialog.close();
+};
 window.addEventListener('pagehide', () => {
   clearSession();
+  $('draft').value=''; updateBytes();
+  $('share-url').value=''; $('file-result').hidden=true; $('uploadForm').hidden=false;
+  $('password').value='';
   for (const modal of document.querySelectorAll('dialog[open]')) modal.close();
 });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    keys=loadStoredKeys();
+    if (keys.read) void loadHistory();
+  }
+});
+window.addEventListener('storage', event => {
+  if (event.key!==null && event.key!==tokenStorage) return;
+  const candidate=loadStoredKeys();
+  if (Object.keys(keys).every(role=>keys[role]===candidate[role])) return;
+  session++;
+  if (candidate.read!==keys.read) clearHistory();
+  keys=candidate;
+  if (keys.read && !historyReady) void loadHistory();
+});
+function invalidate(role,key) {
+  keys[role]='';
+  // Do not erase a newer token saved from a different tab.
+  try {
+    const saved=loadStoredKeys();
+    if (saved[role]!==key) return;
+    saved[role]='';
+    if (Object.values(saved).some(Boolean)) localStorage.setItem(tokenStorage,JSON.stringify(saved));
+    else localStorage.removeItem(tokenStorage);
+  } catch {}
+}
 
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -279,7 +340,7 @@ $('uploadForm').onsubmit=async e=>{
   } catch (error) {
     if (epoch!==session || key!==keys.admin) return;
     if (error.status===401 || error.status===403) {
-      keys.admin=''; say('file-status','管理令牌无效，请更新后重新提交。');
+      invalidate('admin',key); say('file-status','管理令牌无效，请更新后重新提交。');
       if (!phone.matches || section==='files') credentials('admin');
     } else if (!error.status || error.status>=500) {
       uploadUnknown=true; say('file-status','上传结果未确认。不要连续重试，以免创建重复链接。');
@@ -355,7 +416,7 @@ $('compose').onsubmit=async e=>{
   } catch (error) {
     if (epoch===session && key===keys.write) {
       if (error.status===401) {
-        keys.write=''; say('send-status','上传令牌无效，请更新后重新同步。');
+        invalidate('write',key); say('send-status','上传令牌无效，请更新后重新同步。');
         if (!phone.matches || section==='clip') credentials('write');
       } else say('send-status',message(error));
     }
@@ -536,7 +597,7 @@ async function loadHistory(mode='refresh') {
     return true;
   } catch(error) {
     if(epoch!==readEpoch || key!==keys.read)return;
-    if(error.status===401||error.status===503){clearHistory();if(error.status===401)keys.read='';}
+    if(error.status===401||error.status===503){clearHistory();if(error.status===401)invalidate('read',key);}
     say('history-status',error.status===401?'查看令牌无效，请更新。':message(error));
     return false;
   } finally {
@@ -562,3 +623,5 @@ $('search').onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault(
 $('unlock').onclick=()=>credentials('read');
 $('refresh').onclick=()=>{clearTimeout(searchTimer);if(keys.read){query=$('q').value;void loadHistory();}else credentials('read');};
 $('more').onclick=()=>{if(next)void loadHistory('more');};
+
+if (keys.read) void loadHistory();
