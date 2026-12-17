@@ -100,3 +100,5 @@ dialog .toggle{display:flex;align-items:center;min-height:44px;gap:8px}
 .record-menu.fallback-menu{z-index:15}
 #items .preview{grid-column:1}
 @media(max-width:767px){#items .preview{grid-column:1;text-align:left} }
+
+.token-note{font-size:13px;color:var(--muted)}
