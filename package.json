@@ -11,10 +11,13 @@
     "db:migrate:local": "wrangler d1 migrations apply files-sharing --local",
     "db:migrate:remote": "wrangler d1 migrations apply files-sharing --remote",
     "r2:lifecycle:set": "wrangler r2 bucket lifecycle set files-sharing-temp --file lifecycle/r2-lifecycle.json",
-    "upload": "node scripts/upload.mjs"
+    "upload": "node scripts/upload.mjs",
+    "build:motion": "esbuild scripts/clipboard-motion.js --bundle --format=esm --minify --legal-comments=inline --outfile=assets/clipboard/motion.js"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "latest",
+    "esbuild": "0.28.1",
+    "gsap": "^3.15.0",
     "typescript": "latest",
     "wrangler": "latest"
   },

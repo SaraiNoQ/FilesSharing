@@ -1,61 +1,76 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FilesSharing · 文件分享与剪贴板</title>
-<link rel="stylesheet" href="/clipboard/style.css"><script type="module" src="/clipboard/app.js"></script>
-</head>
+<link rel="stylesheet" href="/clipboard/style.css"><script type="module" src="/clipboard/app.js"></script></head>
 <body>
-<header class="mast"><div class="frame mast-inner">
-  <a class="brand" href="/" aria-label="FilesSharing 首页"><span class="brand-mark" aria-hidden="true">↗</span>FilesSharing</a>
-  <nav aria-label="工作台"><a href="#files">文件分享</a><a href="#clipboard">剪贴板</a></nav>
-  <button id="credentials" class="quiet" type="button"><span aria-hidden="true">⚿</span> 管理令牌</button>
-</div></header>
-<main class="frame">
-  <div class="intro"><p class="eyebrow">FILE &amp; CLIPBOARD</p><h1>跨设备工作台</h1><p>分享临时文件，把文字带到另一台设备。</p></div>
-  <div class="workspace">
-    <section class="card" id="files" aria-labelledby="files-title">
-      <div class="card-head"><span class="symbol" aria-hidden="true">↑</span><div><h2 id="files-title">文件分享</h2><p>上传文件，生成可转发的临时链接。</p></div></div>
-      <form id="uploadForm">
-        <label class="drop" id="drop" for="file"><span class="drop-mark" aria-hidden="true">↑</span><strong id="file-name">拖曳文件到这里</strong><span class="subtle" id="file-caption">或点击选择一个文件</span><input id="file" type="file"></label>
-        <div class="fields">
-          <label for="ttl">有效期（秒）<input id="ttl" type="number" min="1" placeholder="默认 86400 秒" list="ttl-presets"><datalist id="ttl-presets"><option value="3600">1 小时</option><option value="86400">24 小时</option><option value="604800">7 天</option></datalist></label>
-          <label for="downloads">下载次数<input id="downloads" type="number" min="1" max="1000000" placeholder="不限"></label>
-        </div>
-        <label for="password">分享密码 <span class="subtle">选填</span><input id="password" type="password" autocomplete="new-password" placeholder="留空则不设密码"></label>
-        <button class="primary wide" id="upload" type="submit">上传并创建链接</button>
-      </form>
-      <p class="feedback" id="file-status" role="status"></p>
-      <div class="result" id="file-result" hidden><label for="share-url">分享链接</label><div class="bar"><input id="share-url" readonly><button id="copy-link" type="button">复制链接</button></div></div>
-    </section>
-    <section class="card" id="clipboard" aria-labelledby="clip-title">
-      <div class="card-head"><span class="symbol" aria-hidden="true">≡</span><div><h2 id="clip-title">同步剪贴板</h2><p>只同步你主动发送的纯文本。</p></div></div>
-      <form id="compose">
-        <label for="draft">要同步的文字</label>
-        <textarea id="draft" rows="5" placeholder="在这里输入，或从剪贴板粘贴…"></textarea>
-        <div class="bar send-row"><button id="paste" type="button">粘贴</button><small id="bytes" class="subtle">0 B / 16 KiB</small><button type="submit" id="send" class="primary">同步文字</button></div>
-      </form>
-      <p id="send-status" class="feedback" role="status"></p>
-      <div class="history-head"><h3>最近同步</h3><button id="refresh" type="button">刷新</button></div>
-      <p class="subtle history-note">显示所有设备上传的记录，保留 7 天。</p>
-      <form id="search" class="bar search" hidden><label class="sr-only" for="q">搜索历史</label><input id="q" type="search" maxlength="120" placeholder="搜索历史"><button type="submit">搜索</button></form>
-      <p id="history-status" class="feedback" role="status">填写查看令牌后，可获取其他设备上传的文字。</p>
-      <button id="unlock" type="button">输入查看令牌</button>
-      <ul id="items" aria-label="同步记录"></ul>
-      <button id="more" type="button" hidden>加载更多</button>
-    </section>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="i-key" viewBox="0 0 24 24"><circle cx="15.5" cy="8.5" r="4.5"/><path d="m12.2 11.8-8.7 8.7H2v-4l7.8-7.8M16.5 7.5h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 6-1 1a3.5 3.5 0 0 1-5-5l5-5a3.5 3.5 0 0 1 5 0m0 12a3.5 3.5 0 0 0 5 0l5-5a3.5 3.5 0 0 0-5-5l-1 1" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="M8 5H5a2 2 0 0 0-2 2v13h18V7a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 9a8 8 0 0 0-14-3L3 9m0-5v5h5m-4 6a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 13h6m-6 4h6"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol></svg>
+<div class="ambient" aria-hidden="true"></div>
+<header class="frame mast-inner"><a class="brand" href="/" aria-label="FilesSharing 首页"><img src="/clipboard/mark.svg" alt="" width="44" height="44">FilesSharing</a>
+<button id="credentials" class="quiet" type="button" aria-label="管理令牌"><svg aria-hidden="true" class="icon i-key" viewBox="0 0 24 24"><use href="#i-key"/></svg><span>管理令牌</span></button></header>
+<main class="frame workspace">
+<div class="glint" aria-hidden="true"></div>
+<div class="segments" role="tablist" aria-label="选择功能">
+<button type="button" role="tab" id="tab-files" aria-controls="files" aria-selected="true">文件分享</button>
+<button type="button" role="tab" id="tab-clip" aria-controls="clipboard" aria-selected="false" tabindex="-1">剪贴板</button>
+</div>
+<section class="column" id="files" aria-labelledby="files-title">
+<h1 id="files-title">文件分享</h1>
+<form id="uploadForm">
+  <div id="drop" class="drop">
+    <button id="pick" type="button" class="drop-trigger" aria-label="选择文件">
+      <span class="folder" aria-hidden="true"><svg aria-hidden="true" class="icon i-file" viewBox="0 0 24 24"><use href="#i-file"/></svg><img src="/clipboard/folder.svg" width="200" height="150" alt=""></span>
+      <strong>拖放文件或<span>点击选择</span></strong>
+    </button>
+    <div id="selected" class="selected" hidden><svg aria-hidden="true" class="icon i-file" viewBox="0 0 24 24"><use href="#i-file"/></svg><b id="file-name"></b><small id="file-caption"></small>
+      <div class="bar"><button id="replace-file" type="button">替换</button><button id="remove-file" type="button">移除</button></div>
+    </div><input id="file" type="file" hidden>
   </div>
-  <footer>剪贴板内容会存储在服务器上，请勿上传密码、验证码或敏感正文。</footer>
-</main>
+  <div class="settings" aria-label="分享设置">
+    <button id="ttl-open" type="button" aria-label="设置有效期"><svg aria-hidden="true" class="icon i-clock" viewBox="0 0 24 24"><use href="#i-clock"/></svg><span id="ttl-label">24 小时</span><svg aria-hidden="true" class="icon i-chevron" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button>
+    <button id="limit-open" type="button" aria-label="设置下载次数"><svg aria-hidden="true" class="icon i-down" viewBox="0 0 24 24"><use href="#i-down"/></svg><span id="limit-label">不限次数</span><svg aria-hidden="true" class="icon i-chevron" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button>
+    <button id="password-open" type="button" aria-label="设置分享密码"><svg aria-hidden="true" class="icon i-lock" viewBox="0 0 24 24"><use href="#i-lock"/></svg><span id="password-label">设置密码</span></button>
+  </div>
+  <input id="ttl" type="hidden"><input id="downloads" type="hidden"><input id="password" type="hidden">
+  <button class="primary wide" id="upload" type="submit"><svg aria-hidden="true" class="icon i-link" viewBox="0 0 24 24"><use href="#i-link"/></svg><span>创建分享链接</span></button>
+</form>
+<div class="result" id="file-result" hidden>
+  <div class="result-main"><svg aria-hidden="true" class="icon i-check" viewBox="0 0 24 24"><use href="#i-check"/></svg><strong id="result-name"></strong><p id="result-meta"></p>
+  <label class="sr-only" for="share-url">分享链接</label><div class="bar"><input id="share-url" readonly><button id="copy-link" type="button">复制链接</button></div></div>
+  <button id="again" type="button" class="primary wide">再传一个</button>
+</div><p class="feedback" id="file-status" role="status"></p>
+</section>
+<section class="column" id="clipboard" aria-labelledby="clip-title">
+<h1 id="clip-title">剪贴板</h1>
+<form class="editor" id="compose">
+<label class="sr-only" for="draft">要同步的文字</label><textarea id="draft" placeholder="输入或粘贴文本…"></textarea>
+<div class="toolbar"><button id="paste" type="button"><svg aria-hidden="true" class="icon i-clip" viewBox="0 0 24 24"><use href="#i-clip"/></svg><span>粘贴</span></button><span id="bytes">0 / 16 KiB</span><button type="submit" id="send" class="primary" disabled><svg aria-hidden="true" class="icon i-send" viewBox="0 0 24 24"><use href="#i-send"/></svg><span>同步</span></button></div>
+</form><p id="send-status" class="feedback" role="status"></p>
+<div class="history-head">
+<h2 id="history-title" tabindex="-1" aria-describedby="retention">最近同步</h2><span id="retention" class="sr-only">保留 7 天</span>
+<form id="search" hidden><label class="sr-only" for="q">搜索历史</label><input id="q" type="search" maxlength="120" placeholder="搜索历史"><button id="search-close" type="button" aria-label="关闭搜索">✕</button></form>
+<button id="show-search" type="button" class="icon-btn" aria-label="搜索历史" title="搜索历史"><svg aria-hidden="true" class="icon i-search" viewBox="0 0 24 24"><use href="#i-search"/></svg></button> <button id="refresh" type="button" class="icon-btn" aria-label="刷新" title="刷新"><svg aria-hidden="true" class="icon i-refresh" viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+</div>
+<p id="history-status" class="feedback" role="status"></p><button id="unlock" type="button">输入查看令牌</button>
+<div id="history-scroll"><ul id="items" aria-label="同步记录"></ul><button id="more" type="button" hidden>加载更多</button></div>
+</section></main>
 <dialog id="token-dialog" aria-labelledby="token-title">
-  <form id="token-form">
-    <div class="history-head"><h2 id="token-title">管理令牌</h2><button id="close-dialog" type="button" aria-label="关闭">关闭</button></div>
-    <p class="subtle">三个权限互相独立。每次只填要用的令牌，已设置的值会保留在当前页内存，刷新即清空。</p>
-    <label for="admin-token">文件分享 · 管理令牌<input id="admin-token" type="password" autocomplete="off" spellcheck="false"></label>
-    <label for="read-token">剪贴板 · 查看令牌（READ）<input id="read-token" type="password" autocomplete="off" spellcheck="false"></label>
-    <label for="write-token">剪贴板 · 上传令牌（WRITE）<input id="write-token" type="password" autocomplete="off" spellcheck="false"></label>
-    <p id="token-status" class="feedback" role="status"></p>
-    <div class="bar dialog-actions"><button id="forget" type="button">清除全部令牌</button><button class="primary" type="submit">应用令牌</button></div>
-  </form>
-</dialog>
+<form id="token-form">
+<div class="dialog-head"><h2 id="token-title">管理令牌</h2><button id="close-dialog" type="button" aria-label="关闭">✕</button></div>
+<label for="admin-token">文件分享 · 管理令牌</label><input id="admin-token" type="password" autocomplete="off" spellcheck="false">
+<label for="read-token">剪贴板 · 查看令牌</label><input id="read-token" type="password" autocomplete="off" spellcheck="false">
+<label for="write-token">剪贴板 · 上传令牌</label><input id="write-token" type="password" autocomplete="off" spellcheck="false">
+<p id="token-status" class="feedback" role="status"></p>
+<label class="toggle"><input id="show-keys" type="checkbox">显示输入</label>
+<div class="bar dialog-actions"><button id="forget" type="button">清除令牌</button><button class="primary" type="submit">保存</button></div>
+</form></dialog>
+<dialog id="setting-dialog" aria-labelledby="setting-title"><form id="setting-form">
+<div class="dialog-head"><h2 id="setting-title"></h2><button id="setting-close" type="button" aria-label="关闭">✕</button></div>
+<div id="setting-options"></div><div id="custom-field" hidden><label for="custom-value" id="custom-label"></label><input id="custom-value" type="number" step="1"></div>
+<div id="password-field" hidden><label for="secret-draft" class="sr-only">分享密码</label><input id="secret-draft" type="password" autocomplete="new-password" placeholder="分享密码"><label class="toggle"><input id="show-password" type="checkbox">显示密码</label></div>
+<div class="bar dialog-actions"><button id="reset-password" type="button" hidden>清除</button><button class="primary" type="submit">应用</button></div>
+</form></dialog>
+<dialog id="record-dialog" aria-labelledby="record-title"><div class="dialog-head"><h2 id="record-title"></h2><button id="record-close" type="button" aria-label="关闭">✕</button></div>
+<p id="record-meta"></p><pre id="record-body" tabindex="0"></pre><p id="record-status" class="feedback" role="status"></p>
+<div class="bar dialog-actions"><button id="record-copy" type="button">复制</button><button id="record-delete" type="button">删除</button></div></dialog>
 </body></html>
