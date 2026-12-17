@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>剪贴板 · 历史</title><link rel="stylesheet" href="/clipboard/style.css"><script type="module" src="/clipboard/app.js"></script></head>
+<body><main>
+<header><nav aria-label="工具"><a href="/">文件分享</a> <span aria-current="page">剪贴板</span></nav><h1>剪贴板历史</h1><p>一处查看手动同步的片段。记录最多显示 7 天。</p></header>
+<form id="unlock"><label for="token">网页访问令牌</label><div class="bar"><input id="token" type="password" required autocomplete="off" spellcheck="false"><button type="submit">打开历史</button></div><small>令牌只保留在当前页面内存，刷新后需重新输入。</small></form>
+<section id="history" hidden aria-label="同步记录">
+<form id="search"><label for="q">搜索历史</label><div class="bar"><input id="q" type="search" maxlength="120" placeholder="搜索纯文本"><button type="submit">搜索</button><button id="lock" type="button" class="secondary">锁定</button></div></form>
+<ul id="items"></ul><button id="more" type="button" hidden>加载更多</button>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+</main></body></html>

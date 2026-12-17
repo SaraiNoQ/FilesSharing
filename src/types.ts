@@ -1,4 +1,7 @@
 export interface Env {
+  ASSETS: Fetcher;
+  CLIPBOARD_READ_TOKEN?: string;
+  CLIPBOARD_WRITE_TOKEN?: string;
   BUCKET: R2Bucket;
   DB: D1Database;
   SHARE_CACHE?: KVNamespace;
