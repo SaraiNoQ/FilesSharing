@@ -39,6 +39,7 @@ export function renderAdminPage(): string {
   </style>
 </head>
 <body>
+  <nav aria-label="工具"><span aria-current="page">文件分享</span> · <a href="/clipboard">剪贴板</a></nav>
   <h1>FilesSharing</h1>
   <p class="muted">R2 私有对象存储 + Worker 分享网关 + D1 元数据。</p>
 

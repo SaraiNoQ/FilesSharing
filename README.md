@@ -4,6 +4,10 @@ FilesSharing 是一个面向临时文件分享的轻量服务。核心架构是�
 
 它不是完整网盘系统，而是一个更窄、更可靠的“临时文件投递/分享工具”：上传小文件，生成短链接，通过自己的公网域名暴露下载地址，并支持过期、撤销、下载次数限制和可选密码。
 
+## 剪贴板历史
+
+文件分享首页可切换到「剪贴板」。Windows 手动同步纯文本，网页查看和搜索最近 7 天的历史。使用独立令牌，与公开文件分享链接隔离。见[本地使用和部署说明](docs/CLIPBOARD.md)。
+
 ## 架构
 
 ```text
@@ -47,10 +51,13 @@ D1 定时清理 + R2 lifecycle 后台兜底删除
 ├── lifecycle/
 │   └── r2-lifecycle.json
 ├── migrations/
-│   └── 0001_init.sql
+│   ├── 0001_init.sql
+│   └── 0002_clipboard.sql
 ├── scripts/
-│   └── upload.mjs
+│   ├── upload.mjs
+│   └── Sync-Clipboard.ps1
 ├── src/
+│   ├── clipboard.ts
 │   ├── html.ts
 │   ├── index.ts
 │   └── types.ts

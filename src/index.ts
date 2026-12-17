@@ -1,3 +1,4 @@
+import { cleanupClipboard, handleClipboard } from './clipboard';
 import { htmlResponse, renderAdminPage, renderMessagePage, renderPasswordPage } from './html';
 import type { Env, ErrorResponse, ShareRecord, UploadResponse } from './types';
 
@@ -18,11 +19,17 @@ export default {
 
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(cleanupExpiredShares(env));
+    ctx.waitUntil(cleanupClipboard(env));
   },
 };
 
 async function handleRequest(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+
+  if (url.pathname === '/clipboard' || url.pathname.startsWith('/clipboard/') ||
+      url.pathname === '/api/clipboard' || url.pathname.startsWith('/api/clipboard/')) {
+    return handleClipboard(request, env);
+  }
 
   if (request.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders() });
