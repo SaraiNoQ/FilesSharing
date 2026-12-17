@@ -7,7 +7,7 @@ const headers = {
   'Cache-Control':'no-store',
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
-  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 };
 const out = (status: number, body: object) => Response.json(body,{status, headers});
 const encoder = new TextEncoder();
@@ -36,7 +36,7 @@ export async function handleClipboard(req: Request, env: Env): Promise<Response>
   const path = url.pathname;
   if (path === '/clipboard' || path.startsWith('/clipboard/')) {
     if ((req.method !== 'GET' && req.method !== 'HEAD') ||
-        !['/clipboard','/clipboard/','/clipboard/app.js','/clipboard/style.css'].includes(path)) {
+        !['/clipboard','/clipboard/','/clipboard/app.js','/clipboard/style.css','/clipboard/mark.svg','/clipboard/folder.svg','/clipboard/ribbon.svg','/clipboard/motion.js'].includes(path)) {
       return out(404,{error:'未找到资源'});
     }
     const assetUrl = new URL(path === '/clipboard' || path === '/clipboard/' ? '/clipboard/index.html' : path, url.origin);

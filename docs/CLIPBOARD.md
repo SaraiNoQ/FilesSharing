@@ -51,3 +51,17 @@ powershell.exe -NoProfile -STA -File .\scripts\Start-ClipboardHotkey.ps1 -Server
 - 在编辑框手动粘贴，或点击「粘贴」主动读取系统剪贴板；浏览器拒绝时可用系统快捷键。确认正文后再点击「同步文字」。
 - 在另一设备填写查看令牌，点击「刷新」，即可获取同一 Worker 的最近记录，再点「复制」。不自动写入系统剪贴板，也不会检测在线设备。
 - 此界面更新不更改 D1 表、R2、域名或触发器，无需为它单独执行迁移。发布前核对生产 Worker 当前的变量与密钥；沿用版本上传及切换流量流程。
+
+## Liquid Glass 界面与接口
+
+| 功能 | 请求与限制 |
+| --- | --- |
+| 分享文件 | `POST /api/upload`，管理令牌；multipart `file`、`ttlSeconds`（默认 86400，最大 2592000）、可选 `maxDownloads`（1–1000000，省略表示不限）和 `password`。沿用部署端文件大小上限和返回的 `url`、`filename`、`expiresAt`（Unix 秒）、`maxDownloads`、`passwordProtected`。网络错误或 5xx 后不自动重传。 |
+| 发送文字 | `POST /api/clipboard/clips`，上传令牌，JSON `{text}`；UTF-8 最大 16384 B，成功返回真实记录 ID。 |
+| 读取与搜索 | `GET /api/clipboard/clips`，查看令牌；沿用 `X-Clip-Search`、`before`、`items` 和 `next`，历史限 7 天。 |
+| 删除 | `DELETE /api/clipboard/clips/:id`，查看令牌。删除影响该 Worker 的所有客户端；不立即清除备份。 |
+| 鉴权错误 | 401 要求重新填相应令牌；503 指向 Worker 的读写秘密配置。表单草稿和文件选择不会为更新令牌而丢失。 |
+
+背景光带、文件夹和标志是重绘的独立 SVG，不裁剪合成原型。没有后端在线状态、自动推送、后台读剪贴板或新的数据迁移。复制受限时会显示可选中的全文。
+
+`npm run build:motion` 可复建已提交的 GSAP + Flip 资源。动效资源与业务脚本分离，加载失败或关闭动效时，原操作仍然可用。上线沿用原 Worker 版本发布流程，不需执行迁移或触发器发布。
