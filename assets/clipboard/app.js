@@ -28,7 +28,11 @@ function persistKeys() {
 }
 let keys = loadStoredKeys();
 let historyReady = false, file = null, next = null, query = '', readEpoch = 0, session = 0, pendingRole = '';
-const say = (id, value) => { $(id).textContent = value; };
+const say = (id, value, tone = 'neutral') => {
+  const element = $(id);
+  element.textContent = value;
+  element.dataset.tone = tone;
+};
 const message = e => e instanceof Error ? e.message : '请求失败，请重试。';
 
 async function call(path, key, options = {}) {
@@ -75,12 +79,12 @@ $('token-form').onsubmit = e => {
     return;
   }
   if ([candidate.read, candidate.write].some(x => x && !/^[0-9a-f]{64}$/.test(x))) {
-    say('token-status','剪贴板令牌必须是 64 位小写十六进制。');
+    say('token-status','剪贴板令牌必须是 64 位小写十六进制。','error');
     return;
   }
   if ((candidate.read && candidate.read === candidate.write) ||
       (candidate.admin && [candidate.read, candidate.write].includes(candidate.admin))) {
-    say('token-status','管理、查看和上传令牌不能复用。');
+    say('token-status','管理、查看和上传令牌不能复用。','error');
     return;
   }
   const reload = !!candidate.read && (candidate.read !== keys.read || pendingRole === 'read');
@@ -103,7 +107,7 @@ $('token-form').onsubmit = e => {
 
 function clearHistory() {
   readEpoch++; activeRequest?.abort(); activeRequest=null;
-  closeSearch(false); closeMenu(); records.clear(); $('refresh').classList.remove('spinning');
+  closeSearch(false); closeMenu(); records.clear(); $('refresh').classList.remove('spinning');$('refresh').removeAttribute('aria-busy');$('items').removeAttribute('aria-busy');
   next = null; query = ''; $('q').value = '';
   $('items').replaceChildren();
   $('more').hidden = true; $('more').disabled = false;
@@ -236,7 +240,7 @@ drop.ondrop = e => {
   if (uploading) return;
   const files=e.dataTransfer.files, entries=Array.from(e.dataTransfer.items || []).filter(item => item.kind==='file');
   if (files.length !== 1 || entries.length > 1 || entries.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
-    say('file-status','请选择一个文件。'); return;
+    say('file-status','请选择一个文件。','error'); return;
   }
   $('file').value = ''; chooseFile(files[0],e);
 };
@@ -340,11 +344,11 @@ $('uploadForm').onsubmit=async e=>{
   } catch (error) {
     if (epoch!==session || key!==keys.admin) return;
     if (error.status===401 || error.status===403) {
-      invalidate('admin',key); say('file-status','管理令牌无效，请更新后重新提交。');
+      invalidate('admin',key); say('file-status','管理令牌无效，请更新后重新提交。','error');
       if (!phone.matches || section==='files') credentials('admin');
     } else if (!error.status || error.status>=500) {
-      uploadUnknown=true; say('file-status','上传结果未确认。不要连续重试，以免创建重复链接。');
-    } else say('file-status',message(error));
+      uploadUnknown=true; say('file-status','上传结果未确认。不要连续重试，以免创建重复链接。','error');
+    } else say('file-status',message(error),'error');
   } finally { uploadBusy(false); }
 };
 $('again').onclick=()=>{
@@ -411,14 +415,14 @@ $('compose').onsubmit=async e=>{
     if (!motion.sent?.(button,showCheck)) showCheck();
     sendFeedback=setTimeout(()=>{label.textContent='同步'; button.querySelector('svg').replaceWith(icon('send'));},1200);
     if (keys.read) void loadHistory('arrival').then(result=>{
-      if (result===false && epoch===session) say('send-status','已同步，刷新记录失败。请只刷新历史。');
+      if (result===false && epoch===session) say('send-status','已同步，刷新记录失败。请只刷新历史。','error');
     });
   } catch (error) {
     if (epoch===session && key===keys.write) {
       if (error.status===401) {
-        invalidate('write',key); say('send-status','上传令牌无效，请更新后重新同步。');
+        invalidate('write',key); say('send-status','上传令牌无效，请更新后重新同步。','error');
         if (!phone.matches || section==='clip') credentials('write');
-      } else say('send-status',message(error));
+      } else say('send-status',message(error),'error');
     }
   } finally {
     sending=false; updateBytes(); button.setAttribute('aria-busy','false');
@@ -443,7 +447,7 @@ function displayRecord(item, opener, fallback = false, deleting = false) {
   $('record-delete').dataset.confirm=String(deleting);
   if (!recordDialog.open) { recordDialog.showModal(); motion.dialog?.(recordDialog); }
   if (fallback) {
-    $('record-body').focus();
+    $('record-body').focus({preventScroll:true});
     const range=document.createRange(); range.selectNodeContents($('record-body'));
     const selection=getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
   } else if (deleting) $('record-close').focus();
@@ -475,7 +479,7 @@ $('record-delete').onclick=async()=>{
     await call(endpoint+'/'+item.id,key,{method:'DELETE'});
     if (epoch!==session || key!==keys.read) return;
     readEpoch++;activeRequest?.abort();activeRequest=null;
-    $('refresh').classList.remove('spinning');$('more').disabled=false;
+    $('refresh').classList.remove('spinning');$('refresh').removeAttribute('aria-busy');$('items').removeAttribute('aria-busy');$('more').disabled=false;
     const row=records.get(item.id);
     const focus=row?.nextElementSibling?.querySelector('.preview') || row?.previousElementSibling?.querySelector('.preview') || $('history-title');
     if (currentRecord?.item.id===item.id) { currentRecord.opener=null; recordDialog.close(); }
@@ -486,7 +490,7 @@ $('record-delete').onclick=async()=>{
     (focus.hidden ? $('q') : focus).focus({preventScroll:true});
     say('history-status',records.size?'':'近 7 天暂无记录');
   } catch(error) {
-    if (epoch===session && currentRecord?.item.id===item.id) say('record-status',message(error));
+    if (epoch===session && currentRecord?.item.id===item.id) say('record-status',message(error),'error');
   } finally {button.disabled=false;}
 };
 
@@ -585,7 +589,8 @@ async function loadHistory(mode='refresh') {
   const controller=new AbortController();activeRequest=controller;
   const params=new URLSearchParams();
   if(cursor)params.set('before',cursor);
-  $('refresh').classList.add('spinning');$('more').disabled=true;
+  $('refresh').classList.add('spinning');$('refresh').setAttribute('aria-busy','true');$('more').disabled=true;
+  $('items').setAttribute('aria-busy','true');
   try {
     const data=await call(endpoint+'?'+params,key,{signal:controller.signal,headers:{'X-Clip-Search':encodeURIComponent(term)}});
     if(epoch!==readEpoch || key!==keys.read)return;
@@ -598,10 +603,10 @@ async function loadHistory(mode='refresh') {
   } catch(error) {
     if(epoch!==readEpoch || key!==keys.read)return;
     if(error.status===401||error.status===503){clearHistory();if(error.status===401)invalidate('read',key);}
-    say('history-status',error.status===401?'查看令牌无效，请更新。':message(error));
+    say('history-status',error.status===401?'查看令牌无效，请更新。':message(error),'error');
     return false;
   } finally {
-    if(epoch===readEpoch){activeRequest=null;$('refresh').classList.remove('spinning');$('more').disabled=false;}
+    if(epoch===readEpoch){activeRequest=null;$('refresh').classList.remove('spinning');$('refresh').removeAttribute('aria-busy');$('items').removeAttribute('aria-busy');$('more').disabled=false;}
   }
 }
 function searchNow(){clearTimeout(searchTimer);if(!keys.read)return;query=$('q').value;void loadHistory('search');}
