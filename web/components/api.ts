@@ -34,5 +34,5 @@ export async function api<T>(path:string,key:string,init:RequestInit={}):Promise
   return value as T;
 }
 export const reason=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请重试。';
-export type CredentialActions={keys:Keys;openKey:(role:Role)=>void;invalidate:(role:Role,key:string)=>void};
+export type CredentialActions={keys:Keys;openKey:(role:Role,onSave?:(key:string)=>void)=>void;invalidate:(role:Role,key:string)=>void};
 export type Clip={id:number;content:string;created_at:number};

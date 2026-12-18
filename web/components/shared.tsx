@@ -33,14 +33,15 @@ export function Icon({name}: {name:keyof typeof paths}) {
 export function Notice({children,error=false}: {children?: string,error?:boolean}) {
   return <p className="notice" data-error={error} role="status">{children}</p>;
 }
-export function Modal({title,close,children}: {title:string,close:()=>void,children:ReactNode}) {
+export function Modal({title,close,children,footer,variant}: {title:string,close:()=>void,children:ReactNode,footer?:ReactNode,variant?:'credential'|'record'}) {
   return <GlassDialog open onOpenChange={open=>{if(!open)close();}}>
-    <GlassDialogContent className="app-dialog" tint={0.91} blur={4}>
+    <GlassDialogContent className="app-dialog" data-variant={variant} tint={0.98} blur={2}>
       <div className="dialog-head">
         <GlassDialogTitle>{title}</GlassDialogTitle>
         <Button type="button" className="icon-button" onClick={close} aria-label="关闭"><Icon name="close"/></Button>
       </div>
       <div className="dialog-body">{children}</div>
+      {footer&&<div className="dialog-actions">{footer}</div>}
     </GlassDialogContent>
   </GlassDialog>;
 }

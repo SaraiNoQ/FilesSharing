@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { api, reason, RequestError, type CredentialActions } from './api';
 import { Button, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassInput, GlassSelect, Icon, Notice } from './shared';
 
@@ -25,34 +25,36 @@ export function FileShare({keys,openKey,invalidate}:CredentialActions){
   useEffect(()=>{link.current=resultRef.current?.querySelector('input')||null;},[result]);
   function note(message:string,error=false){setNotice(message);setNoticeError(error);}
   function select(next?:File){setFile(next);setUnknown(false);note('');}
+  function start(next:File){
+    select(next);
+    void upload(next,keys.admin);
+  }
   function drop(e:DragEvent){
     e.preventDefault();setDrag(false);
     if(lock.current)return;
     const files=e.dataTransfer.files;
     if(files.length!==1||Array.from(e.dataTransfer.items).some(item=>item.webkitGetAsEntry?.()?.isDirectory))return note('请选择一个文件。',true);
     if(picker.current)picker.current.value='';
-    select(files[0]);
+    start(files[0]);
   }
-  async function submit(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();
+  async function upload(file:File,key:string,retryUnknown=false){
     if(lock.current)return;
-    if(!file){picker.current?.click();return;}
-    if(!keys.admin){openKey('admin');return;}
     if(!file.size){note('所选文件为空，请更换文件。',true);return;}
-    if(unknown&&!window.confirm('上一次上传结果未确认，重试可能创建另一条分享链接。继续？'))return;
+    if(retryUnknown&&!window.confirm('上一次上传结果未确认，重试可能创建另一条分享链接。继续？'))return;
     const form=new FormData();
     const seconds=ttl==='custom'?customTTL.trim():ttl;
     const downloads=limit.trim();
     if(!/^\d+$/.test(seconds)||Number(seconds)<1||Number(seconds)>2592000)return note('有效期须为 1 至 2592000 秒。',true);
     if(downloads&&(!/^\d+$/.test(downloads)||Number(downloads)<1||Number(downloads)>1000000))return note('下载次数须为 1 至 1000000 的整数。',true);
+    if(!key){openKey('admin',token=>void upload(file,token));return;}
     form.append('file',file);form.append('ttlSeconds',seconds);
     if(downloads)form.append('maxDownloads',downloads);
     if(password)form.append('password',password);
     lock.current=true;setBusy(true);note('');
-    try {setResult(await api<Share>('/api/upload',keys.admin,{method:'POST',body:form}));setUnknown(false);note('链接已创建。');}
+    try {setResult(await api<Share>('/api/upload',key,{method:'POST',body:form}));setUnknown(false);note('链接已创建。');}
     catch(error){
       if(error instanceof RequestError&&(error.status===401||error.status===403)){
-        invalidate('admin',keys.admin);note('管理令牌无效。文件仍在，更新后可重试。',true);openKey('admin');
+        invalidate('admin',key);note('管理令牌无效。文件仍在，更新后可重试。',true);
       }else if(error instanceof RequestError&&(!error.status||error.status>=500)){
         setUnknown(true);note('上传结果未确认，请先核对后再重试。',true);
       }else note(reason(error),true);
@@ -72,14 +74,14 @@ export function FileShare({keys,openKey,invalidate}:CredentialActions){
       <div ref={resultRef}><GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} value={result.url} readOnly aria-label="分享链接" onFocus={e=>e.currentTarget.select()}/></div>
       <Button className="primary" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(result.url);note('链接已复制。');}catch{link.current?.focus();link.current?.select();note('链接已选中，请手动复制。');}}}><Icon name="copy"/>复制链接</Button>
       <Button className="quiet" type="button" onClick={reset}>再传一个</Button>
-    </div>:<form id="uploadForm" onSubmit={submit}>
+    </div>:<div id="uploadForm">
       <div className="drop" data-drag={drag} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect=busy?'none':'copy';setDrag(!busy);}}
         onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDrag(false);}} onDrop={drop}>
-        <input type="file" ref={picker} hidden onChange={e=>{const next=e.currentTarget.files?.[0];if(next)select(next);}}/>
-        {file?<div className="selected"><Icon name="file"/><strong title={file.name}>{file.name}</strong><span className="muted">{file.size.toLocaleString('zh-CN')} B</span>
-          <div className="actions"><Button type="button" disabled={busy} onClick={()=>picker.current?.click()}>替换</Button><Button type="button" disabled={busy} onClick={()=>{if(picker.current)picker.current.value='';select(undefined);}}>移除</Button></div>
+        <input type="file" ref={picker} hidden onChange={e=>{const next=e.currentTarget.files?.[0];if(next)start(next);}}/>
+        {file?<div className="selected" aria-busy={busy}><Icon name="file"/><strong title={file.name}>{file.name}</strong><span className="muted">{file.size.toLocaleString('zh-CN')} B</span>
+          <div className="actions">{busy?<span role="status">上传中…</span>:<Button type="button" onClick={()=>void upload(file,keys.admin,unknown)}>{keys.admin?'重试上传':'输入令牌并上传'}</Button>}<Button type="button" disabled={busy} onClick={()=>picker.current?.click()}>替换</Button><Button type="button" disabled={busy} onClick={()=>{if(picker.current)picker.current.value='';select(undefined);}}>移除</Button></div>
         </div>:<Button asChild className="drop-button" pull={false}><button className="drop-trigger" type="button" disabled={busy} onClick={()=>picker.current?.click()}>
-          <img className="folder" src="/media/folder.svg" width="200" height="150" alt=""/><strong>拖放文件或<span>点击选择</span></strong>
+          <img className="folder" src="/media/folder.svg" width="200" height="150" alt=""/><strong>拖入文件上传，或<span>点击选择</span></strong>
         </button></Button>}
       </div>
       <GlassButtonGroup className="settings rounded-[14px]" aria-label="分享设置" material="tinted" size="lg" disabled={busy}>
@@ -94,8 +96,7 @@ export function FileShare({keys,openKey,invalidate}:CredentialActions){
       </label>{ttl==='custom'&&<label>有效期（秒）<GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} type="number" min="1" max="2592000" step="1" inputMode="numeric" value={customTTL} disabled={busy} onValueChange={setCustomTTL} required/></label>}</div>}
       {config==='limit'&&<div className="setting-field"><label>下载次数<GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} type="number" min="1" max="1000000" step="1" value={limit} placeholder="留空为不限" disabled={busy} onValueChange={setLimit}/></label></div>}
       {config==='password'&&<div className="setting-field"><label>分享密码<GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} type="password" value={password} autoComplete="new-password" disabled={busy} onValueChange={setPassword}/></label></div>}
-      <Button type="submit" className="primary full" aria-busy={busy} disabled={busy}><Icon name="upload"/>{busy?'上传中…':!file?'选择文件':!keys.admin?'输入管理令牌':'创建分享链接'}</Button>
-    </form>}
+    </div>}
     <Notice error={noticeError}>{notice}</Notice>
   </section>;
 }

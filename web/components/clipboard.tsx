@@ -11,15 +11,16 @@ type Detail={clip:Clip;mode:'view'|'delete'|'copy'};
 function ClipDetail({detail,close,confirm,copy,busy,error}: {detail:Detail;close:()=>void;confirm:()=>void;copy:()=>void;busy:boolean;error:string}){
   const body=useRef<HTMLTextAreaElement>(null);
   useEffect(()=>{if(detail.mode==='copy'){body.current?.focus();body.current?.select();}},[detail.mode]);
-  return <Modal title={detail.mode==='delete'?'删除记录？':'剪贴板记录'} close={close}>
+  return <Modal variant="record" title={detail.mode==='delete'?'删除记录？':'剪贴板记录'} close={close} footer={
+    detail.mode==='delete'?<>
+      <Button className="quiet" type="button" onClick={close}>取消</Button>
+      <Button className="danger" type="button" disabled={busy} onClick={confirm}>{busy?'删除中…':'确认删除'}</Button>
+    </>:<Button className="primary" type="button" onClick={copy}><Icon name="copy"/>复制</Button>
+  }>
     {detail.mode==='delete'?<p className="muted">这条记录会从所有设备的历史中删除。</p>:null}
-    <textarea className="record-text" ref={body} readOnly value={detail.clip.content} aria-label="记录全文" rows={6}/>
+    <textarea className="record-text" ref={body} readOnly value={detail.clip.content} aria-label="记录全文" rows={Math.min(9, Math.max(3, detail.clip.content.split(/\r?\n/).length+1))} wrap="soft"/>
     {detail.mode==='copy'&&<p className="muted">文字已选中，请手动复制。</p>}
     <Notice error>{error}</Notice>
-    <div className="dialog-actions">
-      <Button type="button" onClick={close}>{detail.mode==='delete'?'取消':'关闭'}</Button>
-      {detail.mode==='delete'?<Button className="danger" type="button" disabled={busy} onClick={confirm}>{busy?'删除中…':'确认删除'}</Button>:<Button className="primary" type="button" onClick={copy}><Icon name="copy"/>复制</Button>}
-    </div>
   </Modal>;
 }
 
