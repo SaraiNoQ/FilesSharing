@@ -134,3 +134,19 @@ input:not([type=checkbox]):not([type=radio]),textarea{border-color:var(--control
   .workspace,.editor,.drop,.primary{border-color:ButtonText}
   button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,pre:focus-visible{outline-color:Highlight}
 }
+
+/* Keep status in the existing controls rather than adding permanent captions. */
+.token-field{display:grid;gap:5px}
+#token-dialog .dialog-actions:has(#forget[hidden]){justify-content:flex-end}
+#send-status[data-tone=success]{color:#246149}
+#unlock{margin-top:3px}
+#file-result #again{width:auto;align-self:center;height:44px;background:transparent}
+#file-result #again:hover{background:var(--hover-fill)}
+#file-result #copy-link{border-radius:12px}
+.toolbar:has(#bytes[hidden]){justify-content:space-between}
+@media(max-width:767px){
+  .mast-inner .quiet{width:auto;padding-inline:10px}
+  .mast-inner .quiet span{display:inline;font-size:.8125rem}
+  .toolbar:has(#bytes:not([hidden])){flex-wrap:wrap}
+  .result-main .bar{flex-wrap:wrap;justify-content:center}
+}

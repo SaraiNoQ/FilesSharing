@@ -57,6 +57,17 @@ async function call(path, key, options = {}) {
 const dialog = $('token-dialog');
 function credentials(role = '') {
   pendingRole = role;
+  const roles = {
+    admin:['输入管理令牌','需要部署者提供的文件分享管理令牌。'],
+    read:['解锁剪贴板历史','需要部署者提供的剪贴板查看令牌。'],
+    write:['输入上传令牌','需要部署者提供的剪贴板上传令牌。'],
+  };
+  say('token-title',roles[role]?.[0] || '管理令牌');
+  say('token-help',roles[role]?.[1] || '');
+  $('token-help').hidden=!role;
+  $('token-local').hidden=!!role;
+  $('forget').hidden=!!role;
+  for (const name of Object.keys(keys)) $(name+'-field').hidden=!!role && name!==role;
   $('show-keys').checked = false;
   tokenVisibility();
   $('token-form').reset();
@@ -91,6 +102,7 @@ $('token-form').onsubmit = e => {
   const role = pendingRole;
   if (candidate.read !== keys.read) clearHistory();
   keys = candidate;
+  updateActions(); updateHistoryControls();
   const saved=persistKeys();
   dialog.close();
   if (!saved) {
@@ -112,11 +124,11 @@ function clearHistory() {
   $('items').replaceChildren();
   $('more').hidden = true; $('more').disabled = false;
   $('refresh').disabled = false;
-  historyReady = false; $('search').hidden = true; $('history-title').hidden = false; $('unlock').hidden = false;
+  historyReady = false; $('search').hidden = true; $('history-title').hidden = false; updateHistoryControls();
 }
 function clearSession() {
   session++; keys = emptyKeys();
-  clearHistory();
+  clearHistory(); updateActions();
   $('token-form').reset();
   say('history-status','');
 }
@@ -138,7 +150,7 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', event => {
   if (event.persisted) {
-    keys=loadStoredKeys();
+    keys=loadStoredKeys(); updateActions(); updateHistoryControls();
     if (keys.read) void loadHistory();
   }
 });
@@ -148,11 +160,11 @@ window.addEventListener('storage', event => {
   if (Object.keys(keys).every(role=>keys[role]===candidate[role])) return;
   session++;
   if (candidate.read!==keys.read) clearHistory();
-  keys=candidate;
+  keys=candidate; updateActions();updateHistoryControls();
   if (keys.read && !historyReady) void loadHistory();
 });
 function invalidate(role,key) {
-  keys[role]='';
+  keys[role]=''; updateActions(); updateHistoryControls();
   // Do not erase a newer token saved from a different tab.
   try {
     const saved=loadStoredKeys();
@@ -196,6 +208,19 @@ for (const id of ['files','clip']) {
     switchPanel(target,true); $('tab-' + target).focus();
   };
 }
+const tablet = matchMedia('(min-width:768px) and (max-width:1023px)');
+function arrangeDeepLink() {
+  if (!location.pathname.startsWith('/clipboard')) return;
+  const first=tablet.matches ? $('clipboard') : $('files');
+  const second=tablet.matches ? $('files') : $('clipboard');
+  if (first.nextElementSibling!==second) {
+    const focused=document.activeElement;
+    second.before(first);
+    if (first.contains(focused)) focused.focus({preventScroll:true});
+  }
+}
+tablet.addEventListener('change',arrangeDeepLink);
+arrangeDeepLink();
 phone.addEventListener('change',() => switchPanel(section));
 switchPanel(section);
 
@@ -208,7 +233,7 @@ const abbreviated = (name,count=34) => {
   return chars.length <= count ? name : chars.slice(0,count-12).join('') + '…' + chars.slice(-11).join('');
 };
 function chooseFile(value, event) {
-  file = value; uploadUnknown = false;
+  file = value; uploadUnknown = false; updateActions();
   $('pick').hidden = !!file; $('selected').hidden = !file;
   say('file-name', file ? abbreviated(file.name) : '');
   $('file-name').title = file?.name || '';
@@ -260,6 +285,9 @@ function settingSummary() {
   say('ttl-label',settings.ttl.options.find(x => x[0] === ttl)?.[1] || ttl+' 秒');
   say('limit-label',limit ? limit+' 次' : phone.matches ? '不限' : '不限次数');
   say('password-label',$('password').value ? '已设密码' : phone.matches ? '密码' : '设置密码');
+  for(const [button,label,name] of [['ttl-open','ttl-label','有效期'],['limit-open','limit-label','下载次数'],['password-open','password-label','分享密码']]){
+    $(button).setAttribute('aria-label',$(label).textContent+'，'+name);
+  }
 }
 phone.addEventListener('change',settingSummary);
 function openSetting(name) {
@@ -315,7 +343,7 @@ function uploadBusy(value) {
   uploading = value;
   for (const id of ['upload','pick','replace-file','remove-file','ttl-open','limit-open','password-open']) $(id).disabled=value;
   $('upload').setAttribute('aria-busy',String(value));
-  $('upload').querySelector('span').textContent=value?'上传中':'创建分享链接';
+  updateActions();
 }
 $('uploadForm').onsubmit=async e=>{
   e.preventDefault();
@@ -372,14 +400,26 @@ function flash(el, done, original) {
   feedbackTimers.set(el,setTimeout(()=>{el.textContent=original;},1000));
 }
 let sendFeedback=0;
+function updateHistoryControls() {
+  for (const id of ['refresh','show-search']) $(id).hidden=!keys.read;
+  $('unlock').hidden=!!keys.read;
+}
+function updateActions() {
+  const upload=$('upload');
+  upload.querySelector('span').textContent=uploading?'上传中':!file?'选择文件':!keys.admin?'输入管理令牌':'创建分享链接';
+  updateBytes();
+}
 function updateBytes() {
   const size=encoder.encode($('draft').value).length;
   const delta=16384-size;
-  say('bytes',delta<0?'超出 '+(-delta)+' B':delta<1024?'剩余 '+delta+' B':size+' / 16 KiB');
+  say('bytes',delta<0?'超出 '+(-delta)+' B':'剩余 '+delta+' B');
+  $('bytes').hidden=delta>=1024;
   $('bytes').classList.toggle('over',delta<0);
-  $('send').disabled=sending || delta<0 || !$('draft').value.trim();
+  const button=$('send');
+  button.disabled=sending || delta<0 || (!$('draft').value.trim() && !!keys.write);
+  if (!sending && button.querySelector('span').textContent!=='已同步') button.querySelector('span').textContent=keys.write?'同步':'输入上传令牌';
 }
-$('draft').oninput=updateBytes;
+$('draft').oninput=()=>{ if($('send-status').dataset.tone==='success') say('send-status',''); updateBytes(); };
 $('draft').onkeydown=e=>{
   if (e.key==='Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing && e.keyCode!==229) {
     e.preventDefault(); if (!$('send').disabled) $('compose').requestSubmit();
@@ -400,8 +440,9 @@ $('paste').onclick=async()=>{
 $('compose').onsubmit=async e=>{
   e.preventDefault();
   const area=$('draft'), value=area.value;
-  if (sending || !value.trim() || encoder.encode(value).length>16384) return;
+  if (sending || encoder.encode(value).length>16384) return;
   if (!keys.write) { credentials('write'); return; }
+  if (!value.trim()) return;
   const epoch=session,key=keys.write,button=$('send'),label=button.querySelector('span');
   clearTimeout(sendFeedback); button.querySelector('svg').replaceWith(icon('send'));
   sending=true; updateBytes(); button.setAttribute('aria-busy','true'); label.textContent='同步中'; say('send-status','');
@@ -409,7 +450,7 @@ $('compose').onsubmit=async e=>{
     await call(endpoint,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:value})});
     if (epoch!==session || key!==keys.write) return;
     if (area.value===value) area.value='';
-    say('send-status',''); label.textContent='已同步';
+    say('send-status','已同步。','success'); label.textContent='已同步';
     const plane=button.querySelector('svg');
     const showCheck=()=>{ if (label.textContent==='已同步' && plane.isConnected) plane.replaceWith(icon('check')); };
     if (!motion.sent?.(button,showCheck)) showCheck();
@@ -426,7 +467,7 @@ $('compose').onsubmit=async e=>{
     }
   } finally {
     sending=false; updateBytes(); button.setAttribute('aria-busy','false');
-    if (label.textContent==='同步中') label.textContent='同步';
+    if (label.textContent==='同步中') label.textContent=keys.write?'同步':'输入上传令牌';
   }
 };
 updateBytes();
@@ -488,7 +529,7 @@ $('record-delete').onclick=async()=>{
       motion.remove?.(row) || row.remove();
     }
     (focus.hidden ? $('q') : focus).focus({preventScroll:true});
-    say('history-status',records.size?'':'近 7 天暂无记录');
+    say('history-status',records.size?'':query?'近 7 天没有匹配的记录':'近 7 天暂无记录');
   } catch(error) {
     if (epoch===session && currentRecord?.item.id===item.id) say('record-status',message(error),'error');
   } finally {button.disabled=false;}
@@ -510,10 +551,13 @@ function showMenu(item,opener) {
   if (openMenu?.opener===opener) {closeMenu(true);return;}
   closeMenu();openMenu={item,opener};
   if (typeof menu.showPopover==='function') menu.showPopover(); else { menu.hidden=false; menu.classList.add('fallback-menu'); }
+  placeMenu(opener);
+  opener.setAttribute('aria-expanded','true');menuView.focus();
+}
+function placeMenu(opener) {
   const rect=opener.getBoundingClientRect(), width=menu.offsetWidth,height=menu.offsetHeight;
   menu.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.right-width))+'px';
   menu.style.top=(rect.bottom+height+8<innerHeight?rect.bottom+3:Math.max(8,rect.top-height-3))+'px';
-  opener.setAttribute('aria-expanded','true');menuView.focus();
 }
 for (const [button,deleting] of [[menuView,false],[menuDelete,true]]) button.onclick=()=>{
   if (!openMenu) return;
@@ -522,7 +566,12 @@ for (const [button,deleting] of [[menuView,false],[menuDelete,true]]) button.onc
 document.addEventListener('pointerdown',e=>{if(openMenu && !menu.contains(e.target) && !openMenu.opener.contains(e.target))closeMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openMenu){e.preventDefault();closeMenu(true);}});
 window.addEventListener('resize',()=>closeMenu());
-window.addEventListener('scroll',()=>closeMenu(),true);
+window.addEventListener('scroll',()=>{
+  if (!openMenu) return;
+  const {opener}=openMenu, bounds=opener.getBoundingClientRect(), clip=scroll.getBoundingClientRect();
+  if (bounds.bottom<=Math.max(0,clip.top) || bounds.top>=Math.min(innerHeight,clip.bottom)) closeMenu();
+  else placeMenu(opener);
+},true);
 
 function makeRow(item) {
   const li=document.createElement('li'); li.dataset.id=String(item.id);li.dataset.flipId='clip-'+item.id;
@@ -586,6 +635,7 @@ async function loadHistory(mode='refresh') {
   const append=mode==='more', cursor=append?next:null;
   const epoch=++readEpoch,key=keys.read,term=query;
   activeRequest?.abort();
+  if (!historyReady) say('history-status','正在读取历史…');
   const controller=new AbortController();activeRequest=controller;
   const params=new URLSearchParams();
   if(cursor)params.set('before',cursor);
@@ -598,7 +648,7 @@ async function loadHistory(mode='refresh') {
     next=data.next;
     if(!append&&mode==='search')scroll.scrollTop=0;
     $('more').hidden=!next;historyReady=true;$('unlock').hidden=true;
-    say('history-status',records.size?'':term?'没有匹配的记录':'近 7 天暂无记录');
+    say('history-status',records.size?'':term?'近 7 天没有匹配的记录':'近 7 天暂无记录');
     return true;
   } catch(error) {
     if(epoch!==readEpoch || key!==keys.read)return;
@@ -630,3 +680,4 @@ $('refresh').onclick=()=>{clearTimeout(searchTimer);if(keys.read){query=$('q').v
 $('more').onclick=()=>{if(next)void loadHistory('more');};
 
 if (keys.read) void loadHistory();
+updateActions(); updateHistoryControls();
