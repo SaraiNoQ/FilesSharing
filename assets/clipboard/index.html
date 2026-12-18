@@ -32,24 +32,24 @@
     <button id="password-open" type="button" aria-label="设置分享密码"><svg aria-hidden="true" class="icon i-lock" viewBox="0 0 24 24"><use href="#i-lock"/></svg><span id="password-label">设置密码</span></button>
   </div>
   <input id="ttl" type="hidden"><input id="downloads" type="hidden"><input id="password" type="hidden">
-  <button class="primary wide" id="upload" type="submit"><svg aria-hidden="true" class="icon i-link" viewBox="0 0 24 24"><use href="#i-link"/></svg><span>创建分享链接</span></button>
+  <button class="primary wide" id="upload" type="submit"><svg aria-hidden="true" class="icon i-link" viewBox="0 0 24 24"><use href="#i-link"/></svg><span>选择文件</span></button>
 </form>
 <div class="result" id="file-result" hidden>
   <div class="result-main"><svg aria-hidden="true" class="icon i-check" viewBox="0 0 24 24"><use href="#i-check"/></svg><strong id="result-name"></strong><p id="result-meta"></p>
-  <label class="sr-only" for="share-url">分享链接</label><div class="bar"><input id="share-url" readonly><button id="copy-link" type="button">复制链接</button></div></div>
-  <button id="again" type="button" class="primary wide">再传一个</button>
+  <label class="sr-only" for="share-url">分享链接</label><div class="bar"><input id="share-url" readonly><button class="primary" id="copy-link" type="button">复制链接</button></div></div>
+  <button id="again" type="button" class="secondary wide">再传一个</button>
 </div><p class="feedback" data-tone="error" id="file-status" role="status"></p>
 </section>
 <section class="column" id="clipboard" aria-labelledby="clip-title">
 <h1 id="clip-title">剪贴板</h1>
 <form class="editor" id="compose">
 <label class="sr-only" for="draft">要同步的文字</label><textarea id="draft" placeholder="输入或粘贴文本…"></textarea>
-<div class="toolbar"><button id="paste" type="button"><svg aria-hidden="true" class="icon i-clip" viewBox="0 0 24 24"><use href="#i-clip"/></svg><span>粘贴</span></button><span id="bytes">0 / 16 KiB</span><button type="submit" id="send" class="primary" disabled><svg aria-hidden="true" class="icon i-send" viewBox="0 0 24 24"><use href="#i-send"/></svg><span>同步</span></button></div>
+<div class="toolbar"><button id="paste" type="button"><svg aria-hidden="true" class="icon i-clip" viewBox="0 0 24 24"><use href="#i-clip"/></svg><span>粘贴</span></button><span id="bytes" hidden></span><button type="submit" id="send" class="primary" disabled><svg aria-hidden="true" class="icon i-send" viewBox="0 0 24 24"><use href="#i-send"/></svg><span>同步</span></button></div>
 </form><p id="send-status" class="feedback" role="status"></p>
 <div class="history-head">
 <h2 id="history-title" tabindex="-1" aria-describedby="retention">最近同步</h2><span id="retention" class="sr-only">保留 7 天</span>
 <form id="search" hidden><label class="sr-only" for="q">搜索历史</label><input id="q" type="search" maxlength="120" placeholder="搜索历史"><button id="search-close" type="button" aria-label="关闭搜索"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></form>
-<button id="show-search" type="button" class="icon-btn" aria-label="搜索历史" title="搜索历史"><svg aria-hidden="true" class="icon i-search" viewBox="0 0 24 24"><use href="#i-search"/></svg></button> <button id="refresh" type="button" class="icon-btn" aria-label="刷新" title="刷新"><svg aria-hidden="true" class="icon i-refresh" viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+<button id="show-search" type="button" class="icon-btn" aria-label="搜索历史" title="搜索历史" hidden><svg aria-hidden="true" class="icon i-search" viewBox="0 0 24 24"><use href="#i-search"/></svg></button> <button id="refresh" type="button" class="icon-btn" aria-label="刷新" title="刷新" hidden><svg aria-hidden="true" class="icon i-refresh" viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
 </div>
 <p id="history-status" class="feedback" role="status"></p><button id="unlock" type="button"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#i-lock"/></svg>输入查看令牌</button>
 <div id="history-scroll"><ul id="items" aria-label="同步记录"></ul><button id="more" type="button" hidden>加载更多</button></div>
@@ -57,13 +57,14 @@
 <dialog id="token-dialog" aria-labelledby="token-title">
 <form id="token-form">
 <div class="dialog-head"><h2 id="token-title">管理令牌</h2><button id="close-dialog" type="button" aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
-<label for="admin-token">文件分享 · 管理令牌</label><input id="admin-token" type="password" autocomplete="off" spellcheck="false">
-<label for="read-token">剪贴板 · 查看令牌</label><input id="read-token" type="password" autocomplete="off" spellcheck="false">
-<label for="write-token">剪贴板 · 上传令牌</label><input id="write-token" type="password" autocomplete="off" spellcheck="false">
-<p class="token-note">令牌保存在此浏览器，不跨设备同步。共用设备请在用完后清除。</p>
+<div class="token-field" id="admin-field"><label for="admin-token">文件分享 · 管理令牌</label><input id="admin-token" type="password" autocomplete="off" spellcheck="false"></div>
+<div class="token-field" id="read-field"><label for="read-token">剪贴板 · 查看令牌</label><input id="read-token" type="password" autocomplete="off" spellcheck="false"></div>
+<div class="token-field" id="write-field"><label for="write-token">剪贴板 · 上传令牌</label><input id="write-token" type="password" autocomplete="off" spellcheck="false"></div>
+<p class="token-note" id="token-help" hidden></p>
+<p class="token-note" id="token-local">令牌保存在此浏览器，不跨设备同步。共用设备请在用完后清除。</p>
 <p id="token-status" class="feedback" role="status"></p>
 <label class="toggle"><input id="show-keys" type="checkbox">显示输入</label>
-<div class="bar dialog-actions"><button id="forget" type="button">清除令牌</button><button class="primary" type="submit">保存</button></div>
+<div class="bar dialog-actions"><button id="forget" type="button">清除全部令牌</button><button class="primary" type="submit">保存</button></div>
 </form></dialog>
 <dialog id="setting-dialog" aria-labelledby="setting-title"><form id="setting-form">
 <div class="dialog-head"><h2 id="setting-title"></h2><button id="setting-close" type="button" aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
