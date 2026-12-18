@@ -139,11 +139,11 @@ export function ClipPanel({keys,openKey,invalidate}:CredentialActions){
       {keys.read&&<Button type="button" className="icon-button" aria-label="刷新历史" disabled={busy} onClick={()=>void load()}><Icon name="refresh"/></Button>}
     </div>
     {!keys.read?<><Button type="button" className="quiet unlock" onClick={()=>openKey('read')}><Icon name="key"/>解锁历史</Button><Notice error>{error}</Notice></>:<>
-      <GlassInput className="search w-full site-input" size="lg" type="search" aria-label="搜索历史" placeholder="搜索历史" clearable={false} maxLength={120} value={query} onValueChange={setQuery} shake={false}/>
+      <GlassInput className="search w-full site-input" size="lg" start={<Icon name="search"/>} type="search" aria-label="搜索历史" placeholder="搜索历史" clearable={false} maxLength={120} value={query} onValueChange={setQuery} shake={false}/>
       <Notice error={!!error}>{error||(!loaded&&busy?'正在读取历史…':loaded&&!items.length?(term?'近 7 天没有匹配的记录':'近 7 天暂无记录'):'')}</Notice>
-      {items.length>0&&<ul className="records" aria-label="同步记录" aria-busy={busy}>
+      {items.length>0&&<ul className="records" tabIndex={0} aria-label="同步记录" aria-busy={busy}>
         {items.map(clip=><li key={clip.id}>
-          <Button type="button" className="preview" onClick={()=>{setDeleteError('');setDetail({clip,mode:'view'});}}>{clip.content}</Button>
+          <Button type="button" className="preview" onClick={()=>{setDeleteError('');setDetail({clip,mode:'view'});}}><span className="record-preview-text">{clip.content}</span></Button>
           <time dateTime={new Date(clip.created_at).toISOString()}>{timeFormat.format(clip.created_at)}</time>
           <Button type="button" className="icon-button" aria-label={copied===clip.id?'已复制':'复制'} onClick={()=>void copy(clip)}><Icon name={copied===clip.id?'check':'copy'}/></Button>
           <Button type="button" className="icon-button" aria-label="删除记录" onClick={()=>{setDeleteError('');setDetail({clip,mode:'delete'});}}><Icon name="close"/></Button>

@@ -70,7 +70,18 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .icon-button{width:44px;padding:0;flex:none}
 .unlock{border-color:#a8bfdf;background:#f5faff}
 .search{margin:3px 0 5px}
-.records{margin:0;padding:0;list-style:none;max-height:285px;overflow:auto;scrollbar-gutter:stable}
+.records{
+  margin:0;padding:0;list-style:none;max-height:min(285px,45dvh);min-width:0;
+  overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;
+  scrollbar-width:thin;scrollbar-color:#7188ad #eaf2ff;
+}
+.records:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.records button:focus-visible{outline-offset:-2px}
+.records li{min-width:0}
+.records .record-preview-text{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.records .app-flat[data-glass-host]{overflow:clip}
+.records .app-flat[data-glass-host]>canvas,.search.site-input[data-glass-host]>canvas{display:none}
+@media(forced-colors:active){.records{scrollbar-color:auto}}
 .records li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid #d1ddef}
 .preview{display:block;min-width:0;border:0;padding:6px 3px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;font-weight:500}
 dialog{position:fixed;inset:0;margin:auto;width:min(450px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:17px;border:1px solid #a6badd;border-radius:23px;background:#f6faff;color:var(--ink);box-shadow:0 15px 50px #00000040}
@@ -152,6 +163,11 @@ html{overflow-x:clip}
 .settings button:hover,.settings button[aria-expanded=true]{background:#dfeafb}
 .site-input[data-glass-host],.site-input[data-glass-ready]{background:var(--inset-fill)!important;border:1px solid var(--quiet-line)!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:11px}
 .site-input:focus-within{outline-offset:2px}
+.site-input[data-glass-host] input:focus-visible{outline:none}
+.site-input[data-glass-host]:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.search.site-input[data-glass-host]{display:flex;min-width:0;max-width:100%;overflow:clip;border-radius:12px}
+.search.site-input[data-glass-host] input{flex:1 1 0;width:0;min-width:0;min-height:0;padding-inline:0}
+.search.site-input[data-glass-host]>.icon,.search.site-input[data-glass-host]>span .icon{color:var(--muted);width:18px;height:18px}
 @media(max-width:767px){
   .workspace{padding:13px}
   .settings button{font-size:.77rem}
