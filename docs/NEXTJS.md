@@ -8,6 +8,8 @@
 
 ## 更新生产
 
+Windows 推荐在仓库根目录用 Git Bash 执行 `bash deploy.sh`。脚本更新 master、安装并构建，确认生产变量后自动上传和切流量。已事先核对账号和变量时可用 `bash deploy.sh --yes` 跳过确认。脚本不执行数据库迁移，也不修改触发器。
+
 先核对现有账号、Worker、同名变量（尤其 `SHARE_BASE_URL`）和两枚剪贴板令牌；本次不需要 D1 迁移或触发器更新。Windows PowerShell 中逐条执行：
 
 ```powershell
