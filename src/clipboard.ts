@@ -33,18 +33,6 @@ async function parse(req: Request) {
 }
 export async function handleClipboard(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
-  const path = url.pathname;
-  if (path === '/clipboard' || path.startsWith('/clipboard/')) {
-    if ((req.method !== 'GET' && req.method !== 'HEAD') ||
-        !['/clipboard','/clipboard/','/clipboard/app.js','/clipboard/style.css','/clipboard/mark.svg','/clipboard/folder.svg','/clipboard/ribbon.svg','/clipboard/motion.js'].includes(path)) {
-      return out(404,{error:'未找到资源'});
-    }
-    const assetUrl = new URL(path === '/clipboard' || path === '/clipboard/' ? '/clipboard/index.html' : path, url.origin);
-    const asset = await env.ASSETS.fetch(new Request(assetUrl, {method:req.method}));
-    const safe = new Headers(asset.headers);
-    for (const [key,val] of Object.entries(headers)) safe.set(key,val);
-    return new Response(asset.body,{status:asset.status,headers:safe});
-  }
   const read = env.CLIPBOARD_READ_TOKEN ?? '';
   const upload = env.CLIPBOARD_WRITE_TOKEN ?? '';
   if (!/^[0-9a-f]{64}$/.test(read) || !/^[0-9a-f]{64}$/.test(upload) ||

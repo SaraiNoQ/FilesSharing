@@ -1,3 +1,4 @@
+import { isWorkbenchPath, workbench } from './workbench';
 import { cleanupClipboard, handleClipboard } from './clipboard';
 import { htmlResponse, renderMessagePage, renderPasswordPage } from './html';
 import type { Env, ErrorResponse, ShareRecord, UploadResponse } from './types';
@@ -26,8 +27,7 @@ export default {
 async function handleRequest(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
 
-  if (url.pathname === '/clipboard' || url.pathname.startsWith('/clipboard/') ||
-      url.pathname === '/api/clipboard' || url.pathname.startsWith('/api/clipboard/')) {
+  if (url.pathname === '/api/clipboard' || url.pathname.startsWith('/api/clipboard/')) {
     return handleClipboard(request, env);
   }
 
@@ -35,8 +35,8 @@ async function handleRequest(request: Request, env: Env, _ctx: ExecutionContext)
     return new Response(null, { headers: corsHeaders() });
   }
 
-  if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/') {
-    return handleClipboard(new Request(new URL('/clipboard', url), { method: request.method }), env);
+  if ((request.method === 'GET' || request.method === 'HEAD') && isWorkbenchPath(url.pathname)) {
+    return workbench(request, env, url);
   }
 
   if (request.method === 'GET' && url.pathname === '/healthz') {

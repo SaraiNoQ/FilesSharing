@@ -64,4 +64,4 @@ powershell.exe -NoProfile -STA -File .\scripts\Start-ClipboardHotkey.ps1 -Server
 
 背景光带、文件夹和标志是重绘的独立 SVG，不裁剪合成原型。没有后端在线状态、自动推送、后台读剪贴板或新的数据迁移。复制受限时会显示可选中的全文。
 
-`npm run build:motion` 可复建已提交的 GSAP + Flip 资源。动效资源与业务脚本分离，加载失败或关闭动效时，原操作仍然可用。上线沿用原 Worker 版本发布流程，不需执行迁移或触发器发布。
+现有前端使用 Next.js 静态导出。构建、上线与 Liquid Glass 降级方案见 [Next.js 前端指南](NEXTJS.md)。

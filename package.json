@@ -5,23 +5,33 @@
   "type": "module",
   "description": "Lightweight temporary file sharing service on Cloudflare Workers, R2, and D1.",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply files-sharing --local",
     "db:migrate:remote": "wrangler d1 migrations apply files-sharing --remote",
     "r2:lifecycle:set": "wrangler r2 bucket lifecycle set files-sharing-temp --file lifecycle/r2-lifecycle.json",
     "upload": "node scripts/upload.mjs",
-    "build:motion": "esbuild scripts/clipboard-motion.js --bundle --format=esm --minify --legal-comments=inline --outfile=assets/clipboard/motion.js"
+    "build": "next build web --webpack && node scripts/build-web-assets.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "latest",
-    "esbuild": "0.28.1",
-    "gsap": "^3.15.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "latest",
     "wrangler": "latest"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
