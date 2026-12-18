@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Checkbox } from './liquid-glass/controls/Checkbox';
 import { GlassTabs } from './liquid-glass/glass-tabs';
 import { browserKeys, emptyKeys, hex, roles, saveBrowserKeys, tokenStorage, type Keys, type Role } from './api';
-import { Button, GlassInput, Icon, Modal, Notice } from './shared';
+import { Button, GlassCard, GlassInput, Icon, Modal, Notice } from './shared';
 import { FileShare } from './files';
 import { ClipPanel } from './clipboard';
 
@@ -72,7 +72,8 @@ export function Workbench({initial}:{initial:Panel}){
         <Button type="button" className="key-button" onClick={openAll} disabled={!ready}><Icon name="key"/>管理令牌</Button>
       </div>
     </header>
-    <main className="frame workspace" aria-label="FilesSharing 工作台">
+    <main className="frame" aria-label="FilesSharing 工作台">
+      <GlassCard className="workspace rounded-[30px]" tint={0.83} blur={4}>
       <div className="segments"><GlassTabs size="lg" className="w-full site-tabs" options={[{value:'files',label:'文件分享'},{value:'clip',label:'剪贴板'}]} value={panel} onValueChange={setPanel} aria-label="工作区" /></div>
       <div className="columns" data-first={initial} data-panel={panel} data-ready={ready}>
         {initial==='clip'?<>
@@ -83,6 +84,7 @@ export function Workbench({initial}:{initial:Panel}){
           <ClipPanel keys={keys} openKey={openKey} invalidate={invalidate}/>
         </>}
       </div>
+      </GlassCard>
     </main>
     {view&&<Credentials keys={keys} view={view} close={()=>setView(undefined)} save={values=>{setKeys(values);return saveBrowserKeys(values);}}/>}
   </>;

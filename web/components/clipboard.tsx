@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useCallback, type FormEvent } from 'react';
 import { api, reason, RequestError, type Clip, type CredentialActions } from './api';
-import { Button, GlassInput, GlassLayer, Icon, Modal, Notice } from './shared';
+import { Button, GlassInput, Icon, Modal, Notice } from './shared';
 
 const endpoint='/api/clipboard/clips';
 const encoder=new TextEncoder();
@@ -124,8 +124,7 @@ export function ClipPanel({keys,openKey,invalidate}:CredentialActions){
   function submit(e:FormEvent){e.preventDefault();void write();}
   return <section id="clip" className="column clip" aria-labelledby="clip-title">
     <h1 id="clip-title">剪贴板</h1>
-    <form ref={formRef} className="editor" id="compose" onSubmit={submit} data-glass-host="">
-      <GlassLayer material="clear" swell={false} pull={false} tint={0.84} blur={2}/>
+    <form ref={formRef} className="editor" id="compose" onSubmit={submit}>
       <textarea ref={draftRef} value={draft} onChange={e=>{setDraft(e.target.value);setSendText('');}}
         onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing){e.preventDefault();formRef.current?.requestSubmit();}}}
         placeholder="输入或粘贴文本…" aria-label="剪贴板文本"/>

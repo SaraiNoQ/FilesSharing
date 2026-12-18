@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent, type DragEvent } from 'react';
 import { api, reason, RequestError, type CredentialActions } from './api';
-import { Button, GlassCard, GlassInput, GlassSelect, Icon, Notice } from './shared';
+import { Button, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassInput, GlassSelect, Icon, Notice } from './shared';
 
 type Share = {url:string;filename:string;expiresAt:number;maxDownloads:number|null;passwordProtected:boolean};
 const expOptions=[['86400','24 小时'],['3600','1 小时'],['604800','7 天'],['custom','自定义']];
@@ -65,15 +65,15 @@ export function FileShare({keys,openKey,invalidate}:CredentialActions){
   const secondsLabel=ttl==='custom'&&customTTL?customTTL+' 秒':ttlLabel;
   return <section id="files" className="column files" aria-labelledby="files-title">
     <h1 id="files-title">文件分享</h1>
-    {result?<GlassCard className="share-result rounded-[21px]" tint={0.94}>
+    {result?<div className="share-result">
       <span className="result-mark"><Icon name="check"/></span>
       <strong title={result.filename}>{result.filename}</strong>
       <p className="muted">{new Date(result.expiresAt*1000).toLocaleString('zh-CN')} 到期 · {result.maxDownloads?result.maxDownloads+' 次':'不限次数'}{result.passwordProtected?' · 有密码':''}</p>
       <div ref={resultRef}><GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} value={result.url} readOnly aria-label="分享链接" onFocus={e=>e.currentTarget.select()}/></div>
       <Button className="primary" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(result.url);note('链接已复制。');}catch{link.current?.focus();link.current?.select();note('链接已选中，请手动复制。');}}}><Icon name="copy"/>复制链接</Button>
       <Button className="quiet" type="button" onClick={reset}>再传一个</Button>
-    </GlassCard>:<form id="uploadForm" onSubmit={submit}>
-      <GlassCard className="drop rounded-[21px]" tint={0.76} blur={2} data-drag={drag} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect=busy?'none':'copy';setDrag(!busy);}}
+    </div>:<form id="uploadForm" onSubmit={submit}>
+      <div className="drop" data-drag={drag} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect=busy?'none':'copy';setDrag(!busy);}}
         onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDrag(false);}} onDrop={drop}>
         <input type="file" ref={picker} hidden onChange={e=>{const next=e.currentTarget.files?.[0];if(next)select(next);}}/>
         {file?<div className="selected"><Icon name="file"/><strong title={file.name}>{file.name}</strong><span className="muted">{file.size.toLocaleString('zh-CN')} B</span>
@@ -81,12 +81,14 @@ export function FileShare({keys,openKey,invalidate}:CredentialActions){
         </div>:<Button asChild className="drop-button" pull={false}><button className="drop-trigger" type="button" disabled={busy} onClick={()=>picker.current?.click()}>
           <img className="folder" src="/media/folder.svg" width="200" height="150" alt=""/><strong>拖放文件或<span>点击选择</span></strong>
         </button></Button>}
-      </GlassCard>
-      <div className="settings">
-        <Button type="button" disabled={busy} onClick={()=>setConfig(config==='time'?undefined:'time')} aria-expanded={config==='time'} aria-label={secondsLabel+'，有效期'}>{secondsLabel}</Button>
-        <Button type="button" disabled={busy} onClick={()=>setConfig(config==='limit'?undefined:'limit')} aria-expanded={config==='limit'} aria-label={(limit?limit+' 次':'不限')+'，下载次数'}>{limit?limit+' 次':'不限次数'}</Button>
-        <Button type="button" disabled={busy} onClick={()=>setConfig(config==='password'?undefined:'password')} aria-expanded={config==='password'}>{password?'已设密码':'设置密码'}</Button>
       </div>
+      <GlassButtonGroup className="settings rounded-[14px]" aria-label="分享设置" material="tinted" size="lg" disabled={busy}>
+        <GlassButtonGroupItem type="button" onClick={()=>setConfig(config==='time'?undefined:'time')} aria-expanded={config==='time'} aria-label={secondsLabel+'，有效期'}>{secondsLabel}</GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem type="button" onClick={()=>setConfig(config==='limit'?undefined:'limit')} aria-expanded={config==='limit'} aria-label={(limit?limit+' 次':'不限')+'，下载次数'}>{limit?limit+' 次':'不限次数'}</GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem type="button" onClick={()=>setConfig(config==='password'?undefined:'password')} aria-expanded={config==='password'}>{password?'已设密码':'设置密码'}</GlassButtonGroupItem>
+      </GlassButtonGroup>
       {config==='time'&&<div className="setting-field"><label>有效期
         <GlassSelect label="有效期" value={ttl} disabled={busy} onValueChange={value=>{if(value)setTTL(value);}} options={expOptions.map(([value,label])=>({value,label}))} className="w-full"/>
       </label>{ttl==='custom'&&<label>有效期（秒）<GlassInput className="w-full site-input" size="lg" clearable={false} shake={false} type="number" min="1" max="2592000" step="1" inputMode="numeric" value={customTTL} disabled={busy} onValueChange={setCustomTTL} required/></label>}</div>}

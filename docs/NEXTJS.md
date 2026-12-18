@@ -35,6 +35,11 @@ npx.cmd wrangler versions deploy 新版本ID@100%
 | 令牌、密码、搜索、数值和分享链接 | GlassInput |
 | 有效期菜单、显示输入 | GlassSelect、Checkbox |
 | 解锁、管理及历史详情/删除弹窗 | GlassDialog |
-| 文件投递与分享完成、剪贴板外壳 | GlassCard、GlassLayer |
+| 工作台外层 | GlassCard |
+| 分享设置一排 | GlassButtonGroup |
 
 组件从首屏就参与渲染，不依赖悬停才创建。库自身在 WebGL 不可用时保留 CSS 后备。保留原生多行文本区（库没有等价多行控件）和隐藏文件选择器；卡片与编辑器使用官方玻璃层包裹。原生文件选择、剪贴板安全回退及 API 不变。扩大接入后，上一版按悬停延迟引擎的 27% 数字不再适用。
+
+### 玻璃层级
+
+一块 GlassCard 承载工作台；GlassDialog 只在需要时浮起。分享选项使用同一个 GlassButtonGroup；投递区、编辑器、读写输入和历史列表位于同一底面，不叠加单独的高光和阴影。常用动作仍是官方 GlassButton，按用途约束边缘和色彩。底层组件文件未修改。

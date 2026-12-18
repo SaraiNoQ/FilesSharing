@@ -6,12 +6,14 @@ import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glas
 export { GlassInput } from './liquid-glass/glass-input';
 export { GlassCard } from './liquid-glass/glass-card';
 export { GlassLayer } from './liquid-glass/glass-layer';
+export { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from './liquid-glass/glass-button-group';
 export { GlassSelect } from './liquid-glass/glass-select';
 
 export function Button({className='',children,...props}:ComponentProps<typeof GlassButton>){
   const tinted=className.split(' ').some(c=>c==='primary'||c==='danger');
-  return <GlassButton {...props} material={tinted?'tinted':'clear'} size="lg" pull={false}
-    className={'app-button rounded-[14px] '+className}>{children}</GlassButton>;
+  const raised=className.split(' ').includes('key-button');
+  return <GlassButton {...props} material={tinted||!raised?'tinted':'clear'} size="lg" pull={false}
+    className={'app-button rounded-[14px] '+(raised||tinted?'':'app-flat ')+className}>{children}</GlassButton>;
 }
 
 const paths = {
