@@ -103,3 +103,28 @@ dialog::backdrop{background:#12274c70}
 }
 @media(prefers-reduced-transparency:reduce){.ambient,.glass-sheet{display:none}.workspace{background:#f4f8ff}}
 @media(forced-colors:active){.ambient,.glass-sheet{display:none}.workspace,.drop,.editor,.primary{background:Canvas;color:CanvasText;border-color:ButtonText}}
+
+/* App-level sizing and colors; upstream Liquid Glass source stays untouched. */
+.app-button{position:relative;min-width:0;flex-shrink:initial}
+.app-button.key-button{border-radius:99px}
+.app-button.icon-button{width:44px;min-width:44px;padding:0}
+.app-button.drop-button{min-height:264px;height:auto;white-space:normal;border-radius:inherit}
+.drop-trigger strong{display:block}
+.drop,.share-result,.editor{position:relative;isolation:isolate}
+.site-input input:not([type=checkbox]){border:0;background:transparent;padding-block:0}
+.site-input:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.site-tabs [role=radio]{flex:1;min-height:44px}
+.app-dialog{z-index:100;gap:0!important}
+.app-dialog .dialog-body{overflow:auto;max-height:calc(100dvh - 120px);padding:3px}
+.app-dialog .dialog-head{margin-bottom:7px}
+.check{display:flex;align-items:center}
+@media(max-width:767px){.app-button.drop-button{min-height:218px}.app-button{padding-inline:8px}}
+/* Refraction canvases can extend beyond a host; they must not create page scroll. */
+html{overflow-x:clip}
+.app-button.preview[data-glass-ready] > canvas{opacity:.36}
+.settings .app-button[data-glass-ready] > canvas{opacity:.68}
+@media(max-width:767px){
+  .site-tabs{display:flex;width:100%}
+  .site-tabs [role=radio]{flex:1}
+}
+[role=main] [data-glass-marquee], main [data-glass-marquee]{animation:none!important}

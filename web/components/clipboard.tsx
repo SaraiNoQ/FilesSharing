@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useCallback, type FormEvent } from 'react';
 import { api, reason, RequestError, type Clip, type CredentialActions } from './api';
-import { Icon, Modal, Notice } from './shared';
+import { Button, GlassInput, GlassLayer, Icon, Modal, Notice } from './shared';
 
 const endpoint='/api/clipboard/clips';
 const encoder=new TextEncoder();
@@ -17,8 +17,8 @@ function ClipDetail({detail,close,confirm,copy,busy,error}: {detail:Detail;close
     {detail.mode==='copy'&&<p className="muted">文字已选中，请手动复制。</p>}
     <Notice error>{error}</Notice>
     <div className="dialog-actions">
-      <button type="button" onClick={close}>{detail.mode==='delete'?'取消':'关闭'}</button>
-      {detail.mode==='delete'?<button className="danger" type="button" disabled={busy} onClick={confirm}>{busy?'删除中…':'确认删除'}</button>:<button className="primary" type="button" onClick={copy}><Icon name="copy"/>复制</button>}
+      <Button type="button" onClick={close}>{detail.mode==='delete'?'取消':'关闭'}</Button>
+      {detail.mode==='delete'?<Button className="danger" type="button" disabled={busy} onClick={confirm}>{busy?'删除中…':'确认删除'}</Button>:<Button className="primary" type="button" onClick={copy}><Icon name="copy"/>复制</Button>}
     </div>
   </Modal>;
 }
@@ -124,32 +124,33 @@ export function ClipPanel({keys,openKey,invalidate}:CredentialActions){
   function submit(e:FormEvent){e.preventDefault();void write();}
   return <section id="clip" className="column clip" aria-labelledby="clip-title">
     <h1 id="clip-title">剪贴板</h1>
-    <form ref={formRef} className="editor" id="compose" onSubmit={submit}>
+    <form ref={formRef} className="editor" id="compose" onSubmit={submit} data-glass-host="">
+      <GlassLayer material="clear" swell={false} pull={false} tint={0.84} blur={2}/>
       <textarea ref={draftRef} value={draft} onChange={e=>{setDraft(e.target.value);setSendText('');}}
         onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing){e.preventDefault();formRef.current?.requestSubmit();}}}
         placeholder="输入或粘贴文本…" aria-label="剪贴板文本"/>
-      <div className="editor-bar"><button className="quiet" type="button" onClick={paste}>粘贴</button>
+      <div className="editor-bar"><Button className="quiet" type="button" onClick={paste}>粘贴</Button>
         {bytes>LIMIT-1024&&<span className="bytes" data-over={bytes>LIMIT}>{bytes>LIMIT?'超出 '+(bytes-LIMIT)+' B':'剩余 '+(LIMIT-bytes)+' B'}</span>}
-        <button type="submit" className="primary" disabled={sendBusy||!!keys.write&&(!draft.trim()||bytes>LIMIT)} aria-busy={sendBusy}>
-          <Icon name={keys.write?'send':'key'}/>{sendBusy?'同步中…':keys.write?'同步':'输入上传令牌'}</button>
+        <Button type="submit" className="primary" disabled={sendBusy||!!keys.write&&(!draft.trim()||bytes>LIMIT)} aria-busy={sendBusy}>
+          <Icon name={keys.write?'send':'key'}/>{sendBusy?'同步中…':keys.write?'同步':'输入上传令牌'}</Button>
       </div>
     </form>
     <Notice error={sendError}>{sendText}</Notice>
     <div className="history-head"><h2>最近同步</h2>
-      {keys.read&&<button type="button" className="icon-button" aria-label="刷新历史" disabled={busy} onClick={()=>void load()}><Icon name="refresh"/></button>}
+      {keys.read&&<Button type="button" className="icon-button" aria-label="刷新历史" disabled={busy} onClick={()=>void load()}><Icon name="refresh"/></Button>}
     </div>
-    {!keys.read?<><button type="button" className="quiet unlock" onClick={()=>openKey('read')}><Icon name="key"/>解锁历史</button><Notice error>{error}</Notice></>:<>
-      <input className="search" type="search" aria-label="搜索历史" placeholder="搜索历史" maxLength={120} value={query} onChange={e=>setQuery(e.target.value)}/>
+    {!keys.read?<><Button type="button" className="quiet unlock" onClick={()=>openKey('read')}><Icon name="key"/>解锁历史</Button><Notice error>{error}</Notice></>:<>
+      <GlassInput className="search w-full site-input" size="lg" type="search" aria-label="搜索历史" placeholder="搜索历史" clearable={false} maxLength={120} value={query} onValueChange={setQuery} shake={false}/>
       <Notice error={!!error}>{error||(!loaded&&busy?'正在读取历史…':loaded&&!items.length?(term?'近 7 天没有匹配的记录':'近 7 天暂无记录'):'')}</Notice>
       {items.length>0&&<ul className="records" aria-label="同步记录" aria-busy={busy}>
         {items.map(clip=><li key={clip.id}>
-          <button type="button" className="preview" onClick={()=>{setDeleteError('');setDetail({clip,mode:'view'});}}>{clip.content}</button>
+          <Button type="button" className="preview" onClick={()=>{setDeleteError('');setDetail({clip,mode:'view'});}}>{clip.content}</Button>
           <time dateTime={new Date(clip.created_at).toISOString()}>{timeFormat.format(clip.created_at)}</time>
-          <button type="button" className="icon-button" aria-label={copied===clip.id?'已复制':'复制'} onClick={()=>void copy(clip)}><Icon name={copied===clip.id?'check':'copy'}/></button>
-          <button type="button" className="icon-button" aria-label="删除记录" onClick={()=>{setDeleteError('');setDetail({clip,mode:'delete'});}}><Icon name="close"/></button>
+          <Button type="button" className="icon-button" aria-label={copied===clip.id?'已复制':'复制'} onClick={()=>void copy(clip)}><Icon name={copied===clip.id?'check':'copy'}/></Button>
+          <Button type="button" className="icon-button" aria-label="删除记录" onClick={()=>{setDeleteError('');setDetail({clip,mode:'delete'});}}><Icon name="close"/></Button>
         </li>)}
       </ul>}
-      {next!==null&&<button type="button" className="quiet" disabled={busy} onClick={()=>void load(next)}>加载更多</button>}
+      {next!==null&&<Button type="button" className="quiet" disabled={busy} onClick={()=>void load(next)}>加载更多</Button>}
     </>}
     {detail&&keys.read&&<ClipDetail detail={detail} close={()=>setDetail(undefined)} confirm={()=>void remove()} copy={()=>void copy(detail.clip)} busy={deleteBusy} error={deleteError}/>}
   </section>;

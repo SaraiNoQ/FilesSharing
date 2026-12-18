@@ -1,6 +1,18 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode, ComponentProps } from 'react';
+import { GlassButton } from './liquid-glass/glass-button';
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog';
+export { GlassInput } from './liquid-glass/glass-input';
+export { GlassCard } from './liquid-glass/glass-card';
+export { GlassLayer } from './liquid-glass/glass-layer';
+export { GlassSelect } from './liquid-glass/glass-select';
+
+export function Button({className='',children,...props}:ComponentProps<typeof GlassButton>){
+  const tinted=className.split(' ').some(c=>c==='primary'||c==='danger');
+  return <GlassButton {...props} material={tinted?'tinted':'clear'} size="lg" pull={false}
+    className={'app-button rounded-[14px] '+className}>{children}</GlassButton>;
+}
 
 const paths = {
   upload: 'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
@@ -19,18 +31,13 @@ export function Notice({children,error=false}: {children?: string,error?:boolean
   return <p className="notice" data-error={error} role="status">{children}</p>;
 }
 export function Modal({title,close,children}: {title:string,close:()=>void,children:ReactNode}) {
-  const el=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{
-    const modal=el.current;
-    const opener=document.activeElement;
-    if (modal && !modal.open) modal.showModal();
-    return ()=>{
-      if (modal?.open) modal.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true});
-    };
-  },[]);
-  return <dialog ref={el} aria-label={title} onCancel={e=>{e.preventDefault();close();}}>
-    <div className="dialog-head"><h2>{title}</h2><button type="button" className="icon-button" onClick={close} aria-label="关闭"><Icon name="close"/></button></div>
-    {children}
-  </dialog>;
+  return <GlassDialog open onOpenChange={open=>{if(!open)close();}}>
+    <GlassDialogContent className="app-dialog" tint={0.91} blur={4}>
+      <div className="dialog-head">
+        <GlassDialogTitle>{title}</GlassDialogTitle>
+        <Button type="button" className="icon-button" onClick={close} aria-label="关闭"><Icon name="close"/></Button>
+      </div>
+      <div className="dialog-body">{children}</div>
+    </GlassDialogContent>
+  </GlassDialog>;
 }

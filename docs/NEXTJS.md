@@ -26,4 +26,15 @@ npx.cmd wrangler versions deploy 新版本ID@100%
 
 ## Liquid Glass UI 与加载策略
 
-`web/components/liquid-glass/` 内的文件来自上游 [MIT 组件源码](https://github.com/bilalgursen/liquid-glass/tree/eb79ea775ff7f099145a2731c4468dc756337fbf/src/components/liquid-glass)，逐字保留；用官方 GlassCard 和 GlassLayer。玻璃引擎不参与首屏和普通上传/同步操作。桌面用户将鼠标移到令牌按钮时才导入，移动端、减少动态/透明效果时保留静态外观。没有替换原生主按钮的焦点或事件处理，也没有引入其他动画库。
+`web/components/liquid-glass/` 内的文件来自上游 [MIT 组件源码](https://github.com/bilalgursen/liquid-glass/tree/eb79ea775ff7f099145a2731c4468dc756337fbf/src/components/liquid-glass)，逐字保留。
+
+| 位置 | Liquid Glass UI |
+|---|---|
+| 操作按钮、历史行、文件投递入口 | GlassButton |
+| 手机工作区切换 | GlassTabs |
+| 令牌、密码、搜索、数值和分享链接 | GlassInput |
+| 有效期菜单、显示输入 | GlassSelect、Checkbox |
+| 解锁、管理及历史详情/删除弹窗 | GlassDialog |
+| 文件投递与分享完成、剪贴板外壳 | GlassCard、GlassLayer |
+
+组件从首屏就参与渲染，不依赖悬停才创建。库自身在 WebGL 不可用时保留 CSS 后备。保留原生多行文本区（库没有等价多行控件）和隐藏文件选择器；卡片与编辑器使用官方玻璃层包裹。原生文件选择、剪贴板安全回退及 API 不变。扩大接入后，上一版按悬停延迟引擎的 27% 数字不再适用。
